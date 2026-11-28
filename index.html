@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>나만의 표결</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="theme-color" content="#172033">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -480,6 +484,7 @@
                     <div id="al-board" class="hidden board seat-board"><svg viewBox="0 0 1280 720" role="img" aria-label="알바니아 의회 표결 전광판"></svg></div>
                     <div id="in-board" class="hidden board seat-board"><svg viewBox="0 0 1280 720" role="img" aria-label="인도 록사바 표결 전광판"></svg></div>
                     <div id="eu-board" class="hidden board seat-board"><svg viewBox="0 0 1200 630" role="img" aria-label="유럽의회 표결 전광판"></svg></div>
+                    <div id="it-board" class="hidden board seat-board"><svg viewBox="0 0 1280 720" role="img" aria-label="이탈리아 하원 표결 전광판"></svg></div>
 
                     <!-- 명단 그리드 (대한민국 / 우크라이나) -->
                     <div id="grid-wrapper" class="hidden grid-wrap">
@@ -599,7 +604,7 @@
             },
 
             // 좌석 배치형 테마 목록 및 고증 색상 (첨부 사진 기준)
-            SEAT_THEMES: ['am', 'al', 'in', 'eu'],
+            SEAT_THEMES: ['am', 'al', 'in', 'eu', 'it'],
             PALETTES: {
                 // 아르메니아: 출석(대기)=파랑, 불참=흰색
                 am: { aye: '#6be04f', nay: '#ff4a4a', abstain: '#ffd84a', pending: '#1f62ff', absent: '#e8f1ff' },
@@ -608,13 +613,16 @@
                 // 인도: 미투표=흰색 버튼
                 in: { aye: '#22c33a', nay: '#e32424', abstain: '#ffe11f', pending: '#f2f2f2', absent: '#f2f2f2' },
                 // EU: 찬성=초록, 반대=빨강, 기권=연보라, 미투표=어두운 점
-                eu: { aye: '#3fd28f', nay: '#ee5a5a', abstain: '#c6c3ff', pending: '#4a63b0', absent: '#4a63b0' }
+                eu: { aye: '#3fd28f', nay: '#ee5a5a', abstain: '#c6c3ff', pending: '#4a63b0', absent: '#4a63b0' },
+                // 이탈리아 하원: 적갈색 구역 위 찬성=초록, 반대=빨강, 기권=흰색, 미투표=흐린 분홍
+                it: { aye: '#2bd47d', nay: '#ff3b30', abstain: '#ffffff', pending: '#9c5454', absent: '#9c5454' }
             },
             DECISIONS: {
                 am: ['Ընդունվեց', 'Չընդունվեց'],
                 al: ['U miratua', 'Nuk u miratua'],
                 in: ['The motion was adopted', 'The motion was negatived'],
-                eu: ['Adopted', 'Rejected']
+                eu: ['Adopted', 'Rejected'],
+                it: ['APPROVATO', 'RESPINTO']
             },
 
             // 전광판 목록 (설정 화면 기표란과 하단 독 표시에 사용)
@@ -629,7 +637,8 @@
                 { id: 'am', flag: '🇦🇲', name: '아르메니아 국회', native: 'Ազգային ժողով', desc: '번호가 적힌 원형 좌석 배치도' },
                 { id: 'al', flag: '🇦🇱', name: '알바니아 의회', native: 'Kuvendi', desc: '의원 명패 전광판' },
                 { id: 'in', flag: '🇮🇳', name: '인도 록사바', native: 'लोक सभा', desc: 'Division 화면, 사각 버튼 배치도' },
-                { id: 'eu', flag: '🇪🇺', name: '유럽의회', native: 'European Parliament', desc: '점 배치도와 합계' }
+                { id: 'eu', flag: '🇪🇺', name: '유럽의회', native: 'European Parliament', desc: '점 배치도와 합계' },
+                { id: 'it', flag: '🇮🇹', name: '이탈리아 하원', native: 'Camera dei Deputati', desc: '붉은 도트 문자 집계와 10구역 좌석 배치도' }
             ],
             STANCE_LABELS: {
                 aye: '찬성 당론', nay: '반대 당론', abstain: '기권 당론', boycott: '전원 표결 불참',
@@ -764,6 +773,7 @@
                     alBoard: document.getElementById('al-board'),
                     inBoard: document.getElementById('in-board'),
                     euBoard: document.getElementById('eu-board'),
+                    itBoard: document.getElementById('it-board'),
                     geBillTitle: document.getElementById('ge-bill-title'),
                     geQuorumBadge: document.getElementById('ge-quorum-badge'),
 
@@ -847,7 +857,7 @@
 
                 // 결과 화면으로 옮겨졌다가 되돌릴 때 원래 위치를 기억
                 this.boardHome = new Map();
-                [this.dom.fiBoard, this.dom.huBoard, this.dom.geBoard, this.dom.amBoard, this.dom.alBoard, this.dom.inBoard, this.dom.euBoard]
+                [this.dom.fiBoard, this.dom.huBoard, this.dom.geBoard, this.dom.amBoard, this.dom.alBoard, this.dom.inBoard, this.dom.euBoard, this.dom.itBoard]
                     .forEach(b => this.boardHome.set(b, b.parentElement));
             },
 
@@ -1038,7 +1048,7 @@
                 const allBoards = [
                     this.dom.titleContainer, this.dom.krHeader, this.dom.uaHeader, this.dom.gridWrapper,
                     this.dom.cnBoard, this.dom.ruBoard, this.dom.fiBoard, this.dom.huBoard, this.dom.geBoard,
-                    this.dom.amBoard, this.dom.alBoard, this.dom.inBoard, this.dom.euBoard,
+                    this.dom.amBoard, this.dom.alBoard, this.dom.inBoard, this.dom.euBoard, this.dom.itBoard,
                     this.dom.krResultsBoard, this.dom.uaResultsBoard, this.dom.cnResultsBoard, this.dom.ruResultsBoard
                 ];
                 allBoards.forEach(el => el && el.classList.add('hidden'));
@@ -1448,7 +1458,8 @@
                 const totalMembers = this.state.members.length;
                 const totalVotes = aye + nay + abstain;
                 const absent = totalMembers - totalVotes;
-                const isPassed = aye > (totalMembers / 2);
+                // 이탈리아: 찬성이 과반수(MAGGIORANZA = 투표자 수의 절반 + 1) 이상이면 가결
+                const isPassed = this.state.theme === 'it' ? aye >= Math.floor((aye + nay) / 2) + 1 : aye > (totalMembers / 2);
 
                 const hideAll = (elements) => elements.forEach(el => { if(el) { el.classList.add('hidden'); el.classList.remove('flex'); } });
                 hideAll([
@@ -1645,7 +1656,7 @@
                 const t = this.state.theme;
                 const svg = this.dom[`${t}Board`].querySelector('svg');
                 const n = this.state.members.length;
-                const builders = { am: 'buildAm', al: 'buildAl', in: 'buildIn', eu: 'buildEu' };
+                const builders = { am: 'buildAm', al: 'buildAl', in: 'buildIn', eu: 'buildEu', it: 'buildIt' };
                 svg.innerHTML = this[builders[t]](n);
 
                 const seatEls = [];
@@ -1814,6 +1825,97 @@
                 return s;
             },
 
+            /* ---------- 이탈리아 하원 (사진: 붉은 도트 문자 집계 + 적갈색 10구역 반원 + 하단 자막 띠) ---------- */
+            buildIt(n) {
+                const W = 1280, pal = this.state.palette;
+                const cx = 640, cy = 768, rIn = 212, rOut = 398;
+                const A0 = 148, A1 = 32, SECT = 10, GAP = 1.8;
+                const rad = d => d * Math.PI / 180;
+                const pt = (r, a) => `${(cx + r * Math.cos(rad(a))).toFixed(1)} ${(cy - r * Math.sin(rad(a))).toFixed(1)}`;
+                const band = (r0, r1, a0, a1) => `M${pt(r1, a0)} A${r1} ${r1} 0 0 1 ${pt(r1, a1)} L${pt(r0, a1)} A${r0} ${r0} 0 0 0 ${pt(r0, a0)} Z`;
+                const led = "font-family:'Courier New',Courier,monospace;font-weight:700";
+
+                let s = `<defs>
+                    <pattern id="it-dot" width="4.2" height="4.2" patternUnits="userSpaceOnUse"><circle cx="2.1" cy="2.1" r="1.65" fill="#ff3524"/></pattern>
+                    <filter id="it-glow" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                    <linearGradient id="it-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2516"/><stop offset="0.6" stop-color="#6b3820"/><stop offset="1" stop-color="#3a1c10"/></linearGradient>
+                </defs>`;
+                s += `<rect width="${W}" height="720" fill="#000"/>`;
+
+                // 좌상단: 본회의장 중계 화면 자리 (의장석과 국기를 단순화한 그림)
+                s += `<g><rect x="40" y="22" width="470" height="290" fill="url(#it-wood)"/>`;
+                for (let x = 66; x + 34 <= 500; x += 48) s += `<rect x="${x}" y="30" width="34" height="150" fill="none" stroke="#2c140b" stroke-width="2" opacity="0.7"/>`;
+                s += `<rect x="150" y="48" width="16" height="150" fill="#1f8a4c"/><rect x="166" y="48" width="16" height="150" fill="#f1f1f1"/><rect x="182" y="48" width="16" height="150" fill="#c8262b"/>`;
+                s += `<rect x="214" y="48" width="48" height="150" fill="#1e3a8a"/>`;
+                for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; s += `<circle cx="${(238 + 15 * Math.cos(a)).toFixed(1)}" cy="${(92 + 15 * Math.sin(a)).toFixed(1)}" r="2" fill="#facc15"/>`; }
+                s += `<rect x="40" y="206" width="470" height="18" fill="#8a5130"/><rect x="40" y="224" width="470" height="88" fill="#55301c"/>`;
+                s += `<rect x="190" y="176" width="170" height="32" rx="3" fill="#7a4428"/>`;
+                for (let x = 58; x + 26 <= 500; x += 40) s += `<rect x="${x}" y="240" width="26" height="60" fill="none" stroke="#3a1d10" stroke-width="2"/>`;
+                s += `<rect x="40" y="22" width="470" height="290" fill="none" stroke="#222" stroke-width="2"/></g>`;
+
+                const capRaw = this.truncate(this.state.billTitle.replace(/\s+/g, ' ').trim(), 13);
+                s += `<g filter="url(#it-glow)" fill="url(#it-dot)" style="${led}">`;
+                s += `<text data-k="cap" x="275" y="350" text-anchor="middle" font-size="27">${this.esc(capRaw)} - VOTO FINALE</text>`;
+                // 우상단 집계 6줄 (점선 리더 + 숫자)
+                ['presenti', 'votanti', 'astenuti', 'magg', 'fav', 'contr'].forEach((k, i) => {
+                    s += `<text data-k="${k}" x="560" y="${72 + i * 46}" font-size="52" textLength="670" lengthAdjust="spacingAndGlyphs"></text>`;
+                });
+                s += `<text data-k="esito" x="900" y="355" text-anchor="middle" font-size="42"></text></g>`;
+
+                // 하단 반원: 10개 구역, 구역마다 좌석 점을 부채꼴로
+                const span = (A0 - A1 - GAP * (SECT - 1)) / SECT;
+                const per = Array.from({ length: SECT }, (_, k) => Math.floor(n / SECT) + (k < n % SECT ? 1 : 0));
+                const rows = Math.max(3, Math.min(9, Math.round(Math.sqrt(n / SECT) * 1.15)));
+                let idx = 0, dotR = 4.2;
+                const sectorSeats = [];
+                for (let k = 0; k < SECT; k++) {
+                    const a0 = A0 - k * (span + GAP), a1 = a0 - span;
+                    s += `<path d="${band(rIn, rOut, a0, a1)}" fill="#5e1d1d" stroke="#1c0707" stroke-width="2"/>`;
+                    const pad = Math.min(1.6, span * 0.12);
+                    const { seats, pitch } = this.genFan(per[k], { cx, cy, rIn: rIn + 16, rOut: rOut - 14, rows, a0: a0 - pad, a1: a1 + pad });
+                    dotR = Math.min(dotR, Math.max(1.4, pitch * 0.34));
+                    sectorSeats.push(seats);
+                }
+                sectorSeats.forEach(seats => seats.forEach(p => {
+                    s += `<g data-seat="${idx++}"><circle class="s" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR.toFixed(2)}" fill="${pal.pending}"/></g>`;
+                }));
+                // 가운데 정부석 띠와 앞줄 (장식)
+                s += `<path d="${band(160, 182, 121, 59)}" fill="#5e1d1d" stroke="#1c0707" stroke-width="2"/>`;
+                for (let a = 118; a >= 62; a -= 4) { const [x, y] = pt(171, a).split(' '); s += `<circle cx="${x}" cy="${y}" r="2.6" fill="${pal.pending}"/>`; }
+                s += `<rect x="535" y="622" width="210" height="28" fill="#5e1d1d" stroke="#1c0707" stroke-width="2"/>`;
+                for (let x = 548; x < 740; x += 14) s += `<circle cx="${x}" cy="636" r="2.6" fill="${pal.pending}"/>`;
+
+                // 하단: 흐르는 안건 자막 + 삼색선 + 날짜·시각 띠
+                const tick = this.esc(this.state.billTitle.replace(/\s+/g, ' ').trim().toUpperCase());
+                const tickLen = [...this.state.billTitle].length * 24;
+                const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                s += `<rect x="0" y="660" width="${W}" height="32" fill="#070707"/>`;
+                s += `<g><text x="${still ? 24 : W}" y="684" font-size="23" font-weight="700" fill="#f2f2f2" style="font-family:Arial,'Pretendard',sans-serif;letter-spacing:0.02em">${tick}</text>` +
+                     (still ? '' : `<animateTransform attributeName="transform" type="translate" from="0 0" to="${-(W + tickLen + 40)} 0" dur="${Math.max(12, (W + tickLen) / 90).toFixed(1)}s" repeatCount="indefinite"/>`) + `</g>`;
+                s += `<rect x="0" y="692" width="427" height="4" fill="#1f8a4c"/><rect x="427" y="692" width="426" height="4" fill="#f1f1f1"/><rect x="853" y="692" width="427" height="4" fill="#c8262b"/>`;
+                s += `<rect x="0" y="696" width="${W}" height="24" fill="#111c36"/>`;
+                s += `<text data-k="itdate" x="150" y="715" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff" style="font-family:Arial,sans-serif"></text>`;
+                s += `<text x="${W / 2}" y="716" text-anchor="middle" font-size="21" font-style="italic" fill="#ffffff" style="font-family:'Brush Script MT','Snell Roundhand','URW Chancery L',Georgia,serif">Camera dei Deputati</text>`;
+                s += `<text data-k="ittime" x="1130" y="715" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff" style="font-family:Arial,sans-serif"></text>`;
+                return s;
+            },
+
+            // 이탈리아 집계 줄: "PRESENTI.....272" 형태 (모든 줄을 같은 글자 수로 맞춤)
+            renderItCounts(c) {
+                const T = this.state.seatTexts;
+                const votanti = c.aye + c.nay;
+                const presenti = votanti + c.abstain;
+                const magg = Math.floor(votanti / 2) + 1;
+                const line = (label, v) => { const num = String(v); return label + '.'.repeat(Math.max(2, 16 - label.length - num.length)) + num; };
+                const rowsData = { presenti: ['PRESENTI', presenti], votanti: ['VOTANTI', votanti], astenuti: ['ASTENUTI', c.abstain],
+                    magg: ['MAGGIORANZA', magg], fav: ['FAVOREVOLI', c.aye], contr: ['CONTRARI', c.nay] };
+                Object.entries(rowsData).forEach(([k, [l, v]]) => { if (T[k]) T[k].textContent = line(l, v); });
+                if (T.esito) {
+                    const closed = !!this.state.voteEndTs;
+                    T.esito.textContent = !closed ? 'VOTAZIONE IN CORSO' : (c.aye >= magg ? 'APPROVATO' : 'RESPINTO');
+                }
+            },
+
             // 의원 상태에 따라 좌석 색 갱신
             paintSeats() {
                 const els = this.state.seatEls, pal = this.state.palette;
@@ -1846,6 +1948,7 @@
                     if (t === 'in') set('voted', voted);
                     if (t === 'al') set('rest', c.absent);
                 }
+                if (t === 'it') this.renderItCounts(c);
                 this.updateSeatClock();
             },
 
@@ -1861,6 +1964,8 @@
                 }
                 if (T.date) T.date.textContent = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
                 if (T.time) T.time.textContent = now.toLocaleTimeString('en-US');
+                if (T.itdate) T.itdate.textContent = `${p2(now.getDate())}.${p2(now.getMonth() + 1)}.${String(now.getFullYear()).slice(2)}`;
+                if (T.ittime) T.ittime.textContent = `${p2(now.getHours())}:${p2(now.getMinutes())}`;
             },
 
             create2DChart() {
